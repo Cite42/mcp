@@ -101,7 +101,9 @@ Sign in with your Cite42 account when Cursor asks.
 
 ### ChatGPT and Codex Desktop
 
-Turn on **Developer mode** in **Settings → Security and login**, then add a plugin under **Settings → Plugins** with the MCP server URL `https://mcp.cite42.dev` and **OAuth**.
+Cite42 is in OpenAI's plugin directory. In ChatGPT, open [Cite42 in the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac415667b1481918bdc4f420d4ad54f), or search for Cite42 under **Plugins**, and select **Install plugin**. In Codex Desktop, open the **Plugins** tab and install Cite42; in the Codex CLI, type `/plugins`. Sign in with your Cite42 account when asked, then start a new chat or session.
+
+If your workspace doesn't offer the plugin, add a custom MCP server under **Plugins** with the URL `https://mcp.cite42.dev` and **OAuth**.
 
 ### API key setup (CI, servers, no browser)
 
