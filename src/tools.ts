@@ -395,7 +395,7 @@ export const aivKeywords = createTool({
       .max(8)
       .optional()
       .describe(
-        'Optional ISO-2 language code. Defaults to the country\'s primary search language, so country "de" searches in German. Only multilingual markets accept an override: us (en, es), ca (en, fr), in (en, hi). Every other country has a single search language and rejects anything else.'
+        'Optional ISO-2 language code. Defaults to the country\'s primary search language, so country "de" searches in German. Only multilingual markets accept an override: us (en, es), ca (en, fr), in (en, hi), ae (en, ar), ch (de, fr, it), be (nl, fr), id (id, en). Every other country has a single search language and rejects anything else.'
       ),
     ideas: z
       .boolean()
@@ -892,9 +892,7 @@ export const aivTrackerActivate = createTool({
     'Activate or resume recurring daily, weekly or monthly tool calls. maxCostMicroPerRun must equal ' +
     'the tracker\'s latest estimatedCostMicroPerRun; activation authorizes future billed calls ' +
     'until paused. The response includes the balance, the cost per run, and runsDryAt, the date ' +
-    'the balance stops covering active trackers, and estimatedOverWeeklySpendLimit, true when ' +
-    'active trackers are estimated to average more than the account\'s rolling seven-day spend ' +
-    'limit; tell the user, because runs that reach it pause. When tracker emails are enabled, activation ' +
+    'the balance stops covering active trackers. When tracker emails are enabled, activation ' +
     'sends a setup summary and every completed run sends current results and suggested next ' +
     'steps, even when nothing changed. Activation is refused when the balance cannot cover the ' +
     `next run. ${TRACKER_BILLING_DESCRIPTION}`,
