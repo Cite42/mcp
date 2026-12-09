@@ -621,8 +621,8 @@ export const aivFindAiCitationGaps = createTool({
     workflowDescription(
       'Find where to get mentioned: the pages AI answers cite for a buyer question that name your competitors but not ' +
         'you. Measures citations and rankings, reads up to 8 cited third-party pages and returns gaps.pages, each with ' +
-        'the names it contains, an excerpt and an action. With requestId or trackerRunId instead of query, it measures ' +
-        'nothing and is free.'
+        'the names it contains, an excerpt and an action. With the requestId of an earlier search, citations, rankings ' +
+        'or workflow call, or a trackerRunId, instead of query, it measures nothing and is free.'
     ),
   inputSchema: z.object({
     query: queryText('Buyer question to measure. With requestId or trackerRunId, optionally one of the saved prompts to focus on.').optional(),
@@ -631,8 +631,9 @@ export const aivFindAiCitationGaps = createTool({
     competitors: competitorList.optional().describe('Competitor brands/domains to look for on the cited pages.'),
     models: modelsInput,
     fullSweep: fullSweepInput,
+    ...aiMarketInput,
     requestId: z.string().trim().min(1).max(128).optional()
-      .describe('A requestId from your own successful citations, rankings or workflow call within 30 days. Free.'),
+      .describe('A requestId from your own successful search, citations, rankings or workflow call within 30 days. Free.'),
     trackerRunId: z.string().trim().min(1).max(128).optional()
       .describe('A finished run of one of your trackers within 30 days. Free.'),
   }),
