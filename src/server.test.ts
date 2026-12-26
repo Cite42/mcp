@@ -200,26 +200,26 @@ describe('tools/call — REST forwarding', () => {
     await client.close();
   });
 
-  it('returns USD balances and requests USD pricing even when an older client passes currency', async () => {
+  it('returns the balance and requests credit prices even when an older client passes currency', async () => {
     fetchMock.mockResolvedValueOnce(restResponse({ balance: { microCredits: 123_001 } }))
       .mockResolvedValueOnce(restResponse({ currency: 'USD', flatEndpoints: {} }));
     const client = await connectedClient();
     const balance = await client.callTool({ name: 'cite42_balance', arguments: {} }) as ToolResult;
     expect(parseToolResult(balance)).toMatchObject({
-      cite42Billing: { currency: 'USD', remainingUsd: '1.23001' },
+      cite42Billing: { currency: 'USD', remainingUsd: '1.23001', remainingCredits: 123.001 },
     });
     const prices = await client.callTool({ name: 'cite42_pricing', arguments: { currency: 'USD' } }) as ToolResult;
     expect(parseToolResult(prices)).toMatchObject({ currency: 'USD' });
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://www.cite42.dev/api/v1/pricing?currency=USD');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://www.cite42.dev/api/v1/pricing');
   });
 
-  it('returns only the USD price table for calls without arguments', async () => {
+  it('returns the price table unchanged for calls without arguments', async () => {
     fetchMock.mockResolvedValueOnce(restResponse({ currency: 'USD', flatEndpoints: { example: { usd: '0.22' } } }));
     const client = await connectedClient();
     const result = await client.callTool({ name: 'cite42_pricing', arguments: {} }) as ToolResult;
     expect(parseToolResult(result)).toEqual({ currency: 'USD', flatEndpoints: { example: { usd: '0.22' } } });
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://www.cite42.dev/api/v1/pricing?currency=USD');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://www.cite42.dev/api/v1/pricing');
   });
 
   it('forwards a keyword batch as one REST request', async () => {
@@ -288,7 +288,7 @@ describe('tools/call — REST forwarding', () => {
     expect(tools.map((tool) => tool.name)).not.toContain('cite42_credits');
   });
 
-  it('serves cite42_balance from GET /v1/usage in USD only', async () => {
+  it('serves cite42_balance from GET /v1/usage', async () => {
     fetchMock.mockResolvedValue(restResponse({ balance: { microCredits: 123_000 } }));
 
     const client = await connectedClient();
@@ -297,8 +297,8 @@ describe('tools/call — REST forwarding', () => {
     expect(result.isError ?? false).toBe(false);
     expect(parseToolResult(result)).toEqual({
       cite42Billing: {
-        currency: 'USD', remainingUsd: '1.23',
-        message: 'Cite42 balance: $1.23 USD remaining. This balance check was free.',
+        currency: 'USD', remainingUsd: '1.23', remainingCredits: 123,
+        message: 'Cite42 balance: 123 credits left. This balance check was free.',
       },
     });
 
@@ -416,7 +416,6 @@ describe('tools/call — REST forwarding', () => {
     })) as ToolResult;
 
     expect(result.isError).toBe(true);
-    expect(result.content?.[0]?.text).toContain('Add funds in the Cite42 dashboard at https://www.cite42.dev/app');
-    expect(result.content?.[0]?.text).not.toMatch(/\bcredits?\b/i);
+    expect(result.content?.[0]?.text).toContain('Add credits in the Cite42 dashboard at https://www.cite42.dev/app');
   });
 });

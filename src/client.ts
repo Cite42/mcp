@@ -20,12 +20,24 @@ export function toUsd(micro: number): string {
   return `${whole}.${fraction.slice(0, Math.max(2, fraction.replace(/0+$/, '').length))}`;
 }
 
+/** 1,000 ledger units are one credit. */
+export function toCredits(micro: number): number {
+  return micro / 1_000;
+}
+
+/** "13 credits", "1 credit", "0.5 credits": the unit every sentence uses. */
+export function creditsText(micro: number): string {
+  const credits = toCredits(micro);
+  return `${credits.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${credits === 1 ? 'credit' : 'credits'}`;
+}
+
 export function toCite42Balance(micro: number) {
   return {
     cite42Billing: {
       currency: 'USD' as const,
       remainingUsd: toUsd(micro),
-      message: `Cite42 balance: $${toUsd(micro)} USD remaining. This balance check was free.`,
+      remainingCredits: toCredits(micro),
+      message: `Cite42 balance: ${creditsText(micro)} left. This balance check was free.`,
     },
   };
 }
@@ -40,7 +52,7 @@ function isJsonObject(value: unknown): value is JsonObject {
  * A tracker's commitment block, as opposed to a metered call's billing block.
  *
  * Two different things arrive under `billing`: what one call just cost, and whether a recurring
- * schedule is funded. This one carries USD and ledger units, and every tracker
+ * schedule is funded. This one carries credits, USD and ledger units, and every tracker
  * tool tells the agent to relay it, so it must survive.
  */
 function isTrackerCommitment(billing: Record<string, unknown>): boolean {
@@ -50,9 +62,10 @@ function isTrackerCommitment(billing: Record<string, unknown>): boolean {
 }
 
 /**
- * The public REST API returns USD alongside its ledger units. MCP clients receive only a clearly
- * branded USD summary, so a host never presents Cite42 funds as its own (for example, a Claude or
- * model-provider balance) and a model has no retired credit units to quote back.
+ * MCP clients receive a clearly branded summary instead of the REST billing block, so a host never
+ * presents Cite42 credits as its own (for example, a Claude or model-provider balance). The USD
+ * fields predate the credit ones and stay for clients that read them; the sentence is in credits
+ * only, because a model shown both units quotes both back.
  */
 export function toCite42McpResult(value: unknown): unknown {
   if (!isJsonObject(value)) return value;
@@ -74,16 +87,18 @@ export function toCite42McpResult(value: unknown): unknown {
 
   const originalCost = isJsonObject(billing.originalCost) ? billing.originalCost.microCredits : undefined;
   const replay = typeof result.replayOf === 'string' && typeof originalCost === 'number' && Number.isFinite(originalCost);
-  const lowBalanceNotice = typeof warning === 'string' ? ' Low Cite42 balance.' : '';
+  const lowBalanceNotice = typeof warning === 'string' ? ' Cite42 credits are running low.' : '';
   const cite42Billing = {
     currency: 'USD' as const,
     chargedUsd: toUsd(cost),
     remainingUsd: toUsd(balance),
-    ...(replay ? { originalChargedUsd: toUsd(originalCost) } : {}),
+    chargedCredits: toCredits(cost),
+    remainingCredits: toCredits(balance),
+    ...(replay ? { originalChargedUsd: toUsd(originalCost), originalChargedCredits: toCredits(originalCost) } : {}),
     message: (replay
       ? `Replay of an identical request from the last 2 minutes. This attempt was free; ` +
-        `$${toUsd(originalCost)} USD was charged once, by the original Cite42 call.`
-      : `Cite42: $${toUsd(cost)} USD charged; $${toUsd(balance)} USD remaining.`) + lowBalanceNotice,
+        `${creditsText(originalCost)} ${toCredits(originalCost) === 1 ? 'was' : 'were'} charged once, by the original Cite42 call.`
+      : `Cite42: ${creditsText(cost)} used; ${creditsText(balance)} left.`) + lowBalanceNotice,
   };
 
   return { ...result, cite42Billing };
@@ -97,7 +112,7 @@ function errorMessageForMcp(status: number, path: string, body: string): string 
         return `Cite42 spending limit reached. Change it in ${FUNDS_LOCATION}.`;
       }
       if (payload.error.code === 'insufficient_credits') {
-        return `Insufficient Cite42 balance. Add funds in ${FUNDS_LOCATION}.`;
+        return `Not enough Cite42 credits. Add credits in ${FUNDS_LOCATION}.`;
       }
     }
   } catch {

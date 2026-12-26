@@ -53,8 +53,8 @@ const SURFACE_FULL_SWEEP_DESCRIPTION =
  * without per-call confirmation.
  */
 const PAID_TOOL_BILLING =
-  'Billed in USD (result field cite42Billing) to the user\'s prepaid Cite42 balance, and failed calls ' +
-  'are free; exact prices from cite42_pricing (free). For plans over 20 calls or $5, estimate the cost ' +
+  'Paid with the user\'s Cite42 credits (result field cite42Billing), and failed calls are free; exact ' +
+  'prices from cite42_pricing (free). For work over 20 calls or 500 credits, estimate the cost ' +
   'and confirm with the user first.';
 
 /** "When the user asks" keeps the pointer from inviting a paid report after every measurement. */
@@ -239,7 +239,7 @@ async function fetchBalance() {
 export const aivBalance = createTool({
   id: 'cite42_balance',
   mcp: readOnly('Check Cite42 balance', false),
-  description: 'Check the remaining Cite42 balance in USD for the connected account. Free.',
+  description: 'Check how many Cite42 credits the connected account has left. Free.',
   inputSchema: z.object({}),
   execute: fetchBalance,
 });
@@ -248,20 +248,20 @@ export const aivPricing = createTool({
   id: 'cite42_pricing',
   mcp: readOnly('Get Cite42 price table', false),
   description:
-    'Get the exact Cite42 price table in USD: per-surface rates, flat-rate tools, workflow ' +
+    'Get the exact Cite42 price table in credits: per-surface rates, flat-rate tools, workflow ' +
     'maximums, and which tools are free. Use it for cost questions and to estimate a plan ' +
     'before running it. Free.',
-  // No currency switch: prices are USD only. An older client's `currency` argument is ignored.
+  // No currency switch: prices are in credits only. An older client's `currency` is ignored.
   inputSchema: z.object({}),
-  execute: async () => aivGet('/pricing?currency=USD'),
+  execute: async () => aivGet('/pricing'),
 });
 
 export const aivUsage = createTool({
   id: 'cite42_usage',
   mcp: readOnly('Get recent Cite42 usage', false),
   description:
-    'Get recent Cite42 usage for the connected account: the last calls with their cost and status, plus the remaining ' +
-    'balance in USD. Free.',
+    'Get recent Cite42 usage for the connected account: the last calls with their cost and status, plus the credits ' +
+    'left. Free.',
   inputSchema: z.object({}),
   execute: async () => {
     const usage = await aivGet<{

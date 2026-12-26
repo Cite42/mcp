@@ -39,8 +39,8 @@ function restResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe('USD billing', () => {
-  it('keeps the original USD charge on a free REST replay instead of reporting a free original call', () => {
+describe('billing summary', () => {
+  it('keeps the original charge on a free REST replay instead of reporting a free original call', () => {
     expect(toCite42McpResult({
       replayOf: 'req-1',
       replayNote: 'Identical request — not charged again.',
@@ -54,8 +54,9 @@ describe('USD billing', () => {
       replayOf: 'req-1',
       cite42Billing: {
         currency: 'USD', chargedUsd: '0.00', originalChargedUsd: '0.005', remainingUsd: '1.23001',
+        chargedCredits: 0, originalChargedCredits: 0.5, remainingCredits: 123.001,
         message: 'Replay of an identical request from the last 2 minutes. This attempt was free; ' +
-          '$0.005 USD was charged once, by the original Cite42 call. Low Cite42 balance.',
+          '0.5 credits were charged once, by the original Cite42 call. Cite42 credits are running low.',
       },
     });
   });
@@ -65,21 +66,22 @@ describe('USD billing', () => {
       expect(toUsd(micro)).toBe(expected);
     }
   );
-  it('reports USD only, keeping the low-balance warning', () => {
+  it('says credits and keeps the USD fields and the low-balance warning', () => {
     expect(toCite42McpResult({
       billing: { cost: { microCredits: 500 }, balance: { microCredits: 123_001 } },
       warning: 'Low balance',
     })).toEqual({
       cite42Billing: {
         currency: 'USD', chargedUsd: '0.005', remainingUsd: '1.23001',
-        message: 'Cite42: $0.005 USD charged; $1.23001 USD remaining. Low Cite42 balance.',
+        chargedCredits: 0.5, remainingCredits: 123.001,
+        message: 'Cite42: 0.5 credits used; 123 credits left. Cite42 credits are running low.',
       },
     });
   });
 });
 
 describe('toCite42McpResult', () => {
-  it('replaces the REST billing block with branded Cite42 USD billing', () => {
+  it('replaces the REST billing block with branded Cite42 billing', () => {
     const branded = toCite42McpResult({
       answers: ['a'],
       billing: {
@@ -94,9 +96,11 @@ describe('toCite42McpResult', () => {
       currency: 'USD',
       chargedUsd: '0.22',
       remainingUsd: '10.00',
-      message: 'Cite42: $0.22 USD charged; $10.00 USD remaining.',
+      chargedCredits: 22,
+      remainingCredits: 1_000,
+      message: 'Cite42: 22 credits used; 1,000 credits left.',
     });
-    // Credits are retired; a model shown both units quotes credits back to the user.
+    // The block older versions returned; it must not come back beside this one.
     expect(branded.cite42Credits).toBeUndefined();
   });
 
@@ -215,7 +219,7 @@ describe('aivPost / aivGet', () => {
       restResponse({ error: { code: 'insufficient_credits', message: 'x' } }, 402)
     );
     await expect(aivPost('/search', { query: 'q' })).rejects.toThrow(
-      'Insufficient Cite42 balance. Add funds in the Cite42 dashboard at https://www.cite42.dev/app.'
+      'Not enough Cite42 credits. Add credits in the Cite42 dashboard at https://www.cite42.dev/app.'
     );
   });
 

@@ -6,7 +6,7 @@
 
 Cite42 is an MCP server for [AI visibility](https://www.cite42.dev/tools/ai-visibility), also called generative engine optimization (GEO), and SEO data. It works in Claude Code, Codex, Cursor, Claude Desktop and ChatGPT. Your agent can ask the AI models behind ChatGPT, Claude, Perplexity and Gemini, plus Google AI Overviews, a buyer question and see whether the answers mention your brand and which sources they cite. It can also capture the answer from the ChatGPT app itself, measure from a chosen country, check where a site ranks in Google, and pull keyword search volume, Google Trends, Reddit and YouTube data.
 
-You pay per call from a prepaid USD balance. There is no subscription, and new accounts get $1 of free credit. See [pricing](https://www.cite42.dev/pricing).
+Each call costs credits. Top up when you need to, or get more credits for your money with a monthly plan. No subscription is required, and new accounts get 100 free credits. See [pricing](https://www.cite42.dev/pricing).
 
 ## What you can do with it
 
@@ -156,7 +156,7 @@ After connecting or restarting, just ask in plain language. Your agent picks the
 - *"Is interest in 'ai seo' rising on Google Trends? Show the related rising queries."*
 - *"What are people on Reddit complaining about regarding email marketing tools?"*
 - *"Run a content brief for the topic 'ai website builder'."*
-- *"Map the prompts worth tracking for our category, then create a weekly Cite42 rankings tracker for the best five. Show me the estimated cost in USD per run before activating it."*
+- *"Map the prompts worth tracking for our category, then create a weekly Cite42 rankings tracker for the best five. Show me the estimated credits per run before activating it."*
 
 ### Example: what a session looks like
 
@@ -221,7 +221,7 @@ Yes. `cite42_trends` returns Google Trends interest over time, related and risin
 
 ### Can I check AI visibility without a monthly subscription?
 
-Yes. Cite42 charges per call from a prepaid USD balance, and there is no subscription. A rankings or citations check costs $0.13 on the three default surfaces (OpenAI $0.05, Gemini $0.05, Perplexity $0.03) and $0.20 with all five. Failed calls are not charged, and new accounts get $1 of free credit. See [cite42.dev/pricing](https://www.cite42.dev/pricing), or ask your agent to run `cite42_pricing`.
+Yes. Cite42 charges credits per call, and no subscription is required. On top-ups, 1 credit is 1 cent and credits never expire. Monthly plans are optional: they give more credits for the money, and unused plan credits expire at each renewal. A rankings or citations check costs 13 credits on the three default surfaces (OpenAI 5, Gemini 5, Perplexity 3) and 20 with all five. Failed calls are not charged, and new accounts get 100 free credits. See [cite42.dev/pricing](https://www.cite42.dev/pricing), or ask your agent to run `cite42_pricing`.
 
 ### Is there an AI visibility API for developers?
 
@@ -245,7 +245,7 @@ Cite42 exposes 29 MCP tools: 3 free account tools, 12 data/report tools, 6 resea
 
 ### Account & pricing (free)
 
-- `cite42_balance`: check the connected account’s remaining Cite42 balance in USD.
+- `cite42_balance`: check how many Cite42 credits the connected account has left.
 - `cite42_pricing`: get current per-tool prices and estimate a planned set of calls.
 - `cite42_usage`: read recent call status and cost together with the remaining balance.
 
@@ -300,7 +300,7 @@ npx -y @cite42/mcp --api-key=cite42_live_your_key_here --api-base=https://www.ci
 
 ## Billing
 
-Tool and workflow calls charge your Cite42 balance in USD. Tracker management and stored-history reads are free; every scheduled or manual tracker run bills one call per saved prompt at the normal rate. Activating or resuming a tracker requires explicit confirmation of the current maximum cost in USD per run and authorizes recurring billed calls until you pause it. Calls fail with a clear error if the API key is missing or your balance runs out. See [www.cite42.dev/pricing](https://www.cite42.dev/pricing).
+Tool and workflow calls use your Cite42 credits. Tracker management and stored-history reads are free; every scheduled or manual tracker run bills one call per saved prompt at the normal rate. Activating or resuming a tracker requires explicit confirmation of the current maximum cost per run and authorizes recurring billed calls until you pause it. Calls fail with a clear error if the API key is missing or your balance runs out. See [www.cite42.dev/pricing](https://www.cite42.dev/pricing).
 
 ## Troubleshooting
 
@@ -308,7 +308,7 @@ Tool and workflow calls charge your Cite42 balance in USD. Tracker management an
 - **"No Cite42 account is linked to this sign-in"**: you signed in with a different account than the one you use at cite42.dev. In Claude Code run `claude mcp logout cite42`, then `claude mcp login cite42` and pick the same sign-in method as on the dashboard.
 - **`command not found: npx`**: install Node.js 22.13+ from [nodejs.org](https://nodejs.org), then restart your terminal.
 - **Tool calls fail with an auth error**: check the key was passed correctly (`CITE42_API_KEY`, no quotes or trailing spaces) and is active at [www.cite42.dev/app/keys](https://www.cite42.dev/app/keys).
-- **Tool calls fail with an insufficient-balance error**: add funds at [www.cite42.dev/app](https://www.cite42.dev/app).
+- **Tool calls fail because you are out of credits**: add credits at [www.cite42.dev/app](https://www.cite42.dev/app).
 
 ## Development
 
@@ -331,16 +331,15 @@ Report bugs in [GitHub issues](https://github.com/Cite42/mcp/issues) or email su
 - Pricing: [Cite42 pay-per-call pricing](https://www.cite42.dev/pricing)
 - npm: [@cite42/mcp](https://www.npmjs.com/package/@cite42/mcp)
 
-## USD billing
+## Credits in results
 
-Every paid result carries a `cite42Billing` block with the amount charged and the remaining
-Cite42 balance. Its `chargedUsd` and `remainingUsd` values are decimal strings in USD.
-Credits are retired: since 0.8.0 the package no longer returns `cite42Credits`. The
-`cite42_credits` alias is gone too; use `cite42_balance`.
+Every paid result carries a `cite42Billing` block with `chargedCredits` and `remainingCredits`.
+The older `chargedUsd` and `remainingUsd` strings are still there and mean the same as before: the
+value at the top-up price, where 1 credit is 1 cent.
 
-`cite42_pricing` always returns the USD price table; an older `currency` argument is ignored.
-REST clients can use `GET /v1/pricing?currency=USD`. Tracker activation still accepts the exact
-integer `maxCostMicroPerRun` returned by the API; present its USD equivalent to users.
+`cite42_pricing` returns the price table in credits; an older `currency` argument is ignored.
+REST clients can still use `GET /v1/pricing?currency=USD`. Tracker activation still accepts the exact
+integer `maxCostMicroPerRun` returned by the API (1,000 per credit); show people the credits.
 
 ## Optional AI visibility recommendations
 
