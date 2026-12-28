@@ -61,11 +61,11 @@ test('built executable initializes, discovers tools, forwards credentials, and s
   }
   assert.equal(requests.length, 0, 'Discovery must not call the REST API');
 
-  const usdBalance = await client.callTool({ name: 'cite42_balance', arguments: {} });
-  const usdPayload = JSON.parse(usdBalance.content[0].text);
-  assert.equal(usdPayload.cite42Billing.currency, 'USD');
-  assert.equal(usdPayload.cite42Billing.remainingUsd, '1.23');
-  assert.equal(usdPayload.cite42Credits, undefined);
+  const balance = await client.callTool({ name: 'cite42_balance', arguments: {} });
+  const payload = JSON.parse(balance.content[0].text);
+  assert.equal(payload.cite42Billing.remainingCredits, 123);
+  assert.equal(payload.cite42Billing.remainingUsd, undefined);
+  assert.equal(payload.cite42Credits, undefined);
   assert.deepEqual(requests, Array.from({ length: 1 }, () => ({
     method: 'GET', url: '/api/v1/usage', authorization: `Bearer ${fakeKey}`,
   })));

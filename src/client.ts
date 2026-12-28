@@ -14,12 +14,6 @@ const DEFAULT_BASE_URL = 'https://www.cite42.dev/api/v1';
 /** Same wording as the hosted server's FUNDS_LOCATION: the dashboard home, not the checkout page. */
 const FUNDS_LOCATION = 'the Cite42 dashboard at https://www.cite42.dev/app';
 
-/** Fixed ledger conversion, matching the hosted API's five-decimal USD precision. */
-export function toUsd(micro: number): string {
-  const [whole, fraction = ''] = (micro / 100_000).toFixed(5).split('.');
-  return `${whole}.${fraction.slice(0, Math.max(2, fraction.replace(/0+$/, '').length))}`;
-}
-
 /** 1,000 ledger units are one credit. */
 export function toCredits(micro: number): number {
   return micro / 1_000;
@@ -31,13 +25,42 @@ export function creditsText(micro: number): string {
   return `${credits.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${credits === 1 ? 'credit' : 'credits'}`;
 }
 
-export function toCite42Balance(micro: number) {
+/** The monthly plan in GET /v1/usage: null without one, and missing from an API that predates it. */
+export interface UsagePlan {
+  name: string;
+  creditsPerMonth: number;
+  status: string;
+  periodEnd: string | null;
+  endsAtPeriodEnd: boolean;
+  nextPlan: string | null;
+  creditsLeft: number;
+}
+
+const planDay = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+/** Same block as the hosted server's: one total in credits, and what it is made of. */
+export function toCite42Balance(micro: number, plan?: UsagePlan | null) {
+  // A renewal that is not paid yet has passed its date, and the reset waits for the payment.
+  const day = plan?.periodEnd && !['PAST_DUE', 'UNPAID'].includes(plan.status) ? planDay.format(new Date(plan.periodEnd)) : null;
+  const resets = plan && day ? ` Plan credits ${plan.endsAtPeriodEnd ? 'end' : 'reset'} ${day}; top-up credits never expire.` : '';
   return {
     cite42Billing: {
-      currency: 'USD' as const,
-      remainingUsd: toUsd(micro),
       remainingCredits: toCredits(micro),
-      message: `Cite42 balance: ${creditsText(micro)} left. This balance check was free.`,
+      ...(plan
+        ? { planCreditsLeft: plan.creditsLeft, topUpCreditsLeft: Math.max(0, toCredits(micro - Math.round(plan.creditsLeft * 1_000))) }
+        : {}),
+      ...(plan === undefined
+        ? {}
+        : {
+            monthlyPlan: plan && {
+              name: plan.name,
+              creditsPerMonth: plan.creditsPerMonth,
+              status: plan.status,
+              ...(plan.periodEnd ? { [plan.endsAtPeriodEnd ? 'endsOn' : 'creditsResetOn']: plan.periodEnd.slice(0, 10) } : {}),
+              ...(plan.nextPlan ? { nextPlan: plan.nextPlan } : {}),
+            },
+          }),
+      message: `Cite42 balance: ${creditsText(micro)} left.${resets} This balance check was free.`,
     },
   };
 }
@@ -52,8 +75,8 @@ function isJsonObject(value: unknown): value is JsonObject {
  * A tracker's commitment block, as opposed to a metered call's billing block.
  *
  * Two different things arrive under `billing`: what one call just cost, and whether a recurring
- * schedule is funded. This one carries credits, USD and ledger units, and every tracker
- * tool tells the agent to relay it, so it must survive.
+ * schedule is funded. This one is what the tracker tools tell the agent to relay, so it must
+ * survive.
  */
 function isTrackerCommitment(billing: Record<string, unknown>): boolean {
   return (
@@ -63,9 +86,8 @@ function isTrackerCommitment(billing: Record<string, unknown>): boolean {
 
 /**
  * MCP clients receive a clearly branded summary instead of the REST billing block, so a host never
- * presents Cite42 credits as its own (for example, a Claude or model-provider balance). The USD
- * fields predate the credit ones and stay for clients that read them; the sentence is in credits
- * only, because a model shown both units quotes both back.
+ * presents Cite42 credits as its own (for example, a Claude or model-provider balance). Credits
+ * only: a model shown dollars beside them quotes dollars, which are wrong for plan credits.
  */
 export function toCite42McpResult(value: unknown): unknown {
   if (!isJsonObject(value)) return value;
@@ -89,12 +111,9 @@ export function toCite42McpResult(value: unknown): unknown {
   const replay = typeof result.replayOf === 'string' && typeof originalCost === 'number' && Number.isFinite(originalCost);
   const lowBalanceNotice = typeof warning === 'string' ? ' Cite42 credits are running low.' : '';
   const cite42Billing = {
-    currency: 'USD' as const,
-    chargedUsd: toUsd(cost),
-    remainingUsd: toUsd(balance),
     chargedCredits: toCredits(cost),
     remainingCredits: toCredits(balance),
-    ...(replay ? { originalChargedUsd: toUsd(originalCost), originalChargedCredits: toCredits(originalCost) } : {}),
+    ...(replay ? { originalChargedCredits: toCredits(originalCost) } : {}),
     message: (replay
       ? `Replay of an identical request from the last 2 minutes. This attempt was free; ` +
         `${creditsText(originalCost)} ${toCredits(originalCost) === 1 ? 'was' : 'were'} charged once, by the original Cite42 call.`
@@ -102,6 +121,32 @@ export function toCite42McpResult(value: unknown): unknown {
   };
 
   return { ...result, cite42Billing };
+}
+
+/** Mirrors HIDDEN_MONEY_FIELDS and MEASURED_FIELDS in apps/web/src/shared/lib/mcp-credits.ts. */
+const HIDDEN_MONEY_FIELDS: ReadonlySet<string> = new Set([
+  'currency',
+  'estimatedCostUsdPerRun', 'maxCostUsdPerRun',
+  'estimatedCostUsd', 'billedCostUsd',
+  'balanceUsd', 'costUsdPerRun', 'committedDailyBurnUsd', 'estimatedWeeklyTrackerSpendUsd',
+  'estimatedCostMicro', 'billedCostMicro', 'balanceMicro', 'costMicroPerRun', 'committedDailyBurnMicro',
+]);
+const MEASURED_FIELDS: ReadonlySet<string> = new Set(['input', 'result', 'delta', 'metrics', 'modelProvenance']);
+
+/** A tracker result with its money in credits only; what the tracker measured is left as it is. */
+export function creditsOnly(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(creditsOnly);
+  if (!isJsonObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !HIDDEN_MONEY_FIELDS.has(key))
+      .map(([key, entry]) => [key, MEASURED_FIELDS.has(key) ? entry : creditsOnly(entry)])
+  );
+}
+
+function resultFor(path: string, body: unknown): unknown {
+  const result = toCite42McpResult(body);
+  return path.startsWith('/trackers') ? creditsOnly(result) : result;
 }
 
 function errorMessageForMcp(status: number, path: string, body: string): string {
@@ -174,7 +219,7 @@ export async function aivDelete<T = unknown>(path: string): Promise<T> {
     throw new Error(errorMessageForMcp(res.status, path, body));
   }
 
-  return toCite42McpResult(await res.json()) as T;
+  return resultFor(path, await res.json()) as T;
 }
 
 async function aivWrite<T>(method: 'POST' | 'PATCH', path: string, body: unknown, signal?: AbortSignal): Promise<T> {
@@ -195,7 +240,7 @@ async function aivWrite<T>(method: 'POST' | 'PATCH', path: string, body: unknown
     throw new Error(errorMessageForMcp(res.status, path, text));
   }
 
-  return toCite42McpResult(await res.json()) as T;
+  return resultFor(path, await res.json()) as T;
 }
 
 export async function aivGet<T = unknown>(path: string): Promise<T> {
@@ -210,5 +255,5 @@ export async function aivGet<T = unknown>(path: string): Promise<T> {
     throw new Error(errorMessageForMcp(res.status, path, text));
   }
 
-  return toCite42McpResult(await res.json()) as T;
+  return resultFor(path, await res.json()) as T;
 }

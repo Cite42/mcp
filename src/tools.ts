@@ -10,7 +10,8 @@ import {
   aivGet,
   aivPatch,
   aivPost,
-  toUsd,
+  toCredits,
+  type UsagePlan,
   toCite42Balance,
 } from './client.js';
 
@@ -228,18 +229,20 @@ const competitorList = z
 
 /** GET /v1/usage also returns recent usage rows; the balance tools only surface the branded balance. */
 async function fetchBalance() {
-  const usage = await aivGet<{ balance?: { microCredits?: number } }>('/usage');
+  const usage = await aivGet<{ balance?: { microCredits?: number }; plan?: UsagePlan | null }>('/usage');
   const micro = usage.balance?.microCredits;
   if (typeof micro !== 'number' || !Number.isFinite(micro)) {
     throw new Error('Cite42 usage response did not include a balance.');
   }
-  return toCite42Balance(micro);
+  return toCite42Balance(micro, usage.plan);
 }
 
 export const aivBalance = createTool({
   id: 'cite42_balance',
   mcp: readOnly('Check Cite42 balance', false),
-  description: 'Check how many Cite42 credits the connected account has left. Free.',
+  description:
+    'Check how many Cite42 credits the connected account has left, how many are plan and top-up credits, ' +
+    'which monthly plan it has, if any, and when plan credits reset. Free.',
   inputSchema: z.object({}),
   execute: fetchBalance,
 });
@@ -249,8 +252,8 @@ export const aivPricing = createTool({
   mcp: readOnly('Get Cite42 price table', false),
   description:
     'Get the exact Cite42 price table in credits: per-surface rates, flat-rate tools, workflow ' +
-    'maximums, and which tools are free. Use it for cost questions and to estimate a plan ' +
-    'before running it. Free.',
+    'maximums, and which tools are free. Also explains how top-ups and monthly plans work. Use it ' +
+    'for cost questions and to estimate a set of calls before running them. Free.',
   // No currency switch: prices are in credits only. An older client's `currency` is ignored.
   inputSchema: z.object({}),
   execute: async () => aivGet('/pricing'),
@@ -266,6 +269,7 @@ export const aivUsage = createTool({
   execute: async () => {
     const usage = await aivGet<{
       balance?: { microCredits?: number };
+      plan?: UsagePlan | null;
       recent?: Array<{ endpoint?: string; status?: number; costMicro?: number; createdAt?: string }>;
     }>('/usage');
     const micro = usage.balance?.microCredits;
@@ -273,11 +277,11 @@ export const aivUsage = createTool({
       throw new Error('Cite42 usage response did not include a balance.');
     }
     return {
-      ...toCite42Balance(micro),
+      ...toCite42Balance(micro, usage.plan),
       recentCalls: (usage.recent ?? []).slice(0, 20).map((row) => ({
         endpoint: row.endpoint,
         status: row.status,
-        costUsd: typeof row.costMicro === 'number' ? toUsd(row.costMicro) : undefined,
+        costCredits: typeof row.costMicro === 'number' ? toCredits(row.costMicro) : undefined,
         at: row.createdAt,
       })),
     };
@@ -495,9 +499,10 @@ export const aivRedditTrends = createTool({
   id: 'cite42_reddit_trends',
   mcp: readOnly('Find Reddit discussions'),
   description:
-    // Mirrors REDDIT_MAX_THREADS and REDDIT_MAX_PAGES_READ in apps/web/src/mastra.
-    'Find relevant Reddit discussions for a topic: up to 15 threads with summaries, subreddits and links, ' +
-    '3 of them read in full for the post text, author, age, score, comment count and sampled comments. ' +
+    // Mirrors REDDIT_MAX_THREADS and REDDIT_MAX_POSTS_READ in apps/web/src/mastra.
+    'Find relevant Reddit discussions for a topic through Google and Reddit\'s own search: up to 15 threads with ' +
+    'summaries, subreddits and links, up to 8 of them read in full for the post text, author, date, score, comment ' +
+    'count and top comments, plus repeated questions, pain points and products backed by quotes. ' +
     `coverage and warnings report anything that could not be read. ${PAID_TOOL_BILLING}`,
   inputSchema: z.object({
     topic: queryText('Topic, category, product, or audience to research on Reddit.'),
@@ -891,7 +896,8 @@ export const aivTrackerActivate = createTool({
   }),
   description:
     'Activate or resume recurring daily, weekly or monthly tool calls. maxCostMicroPerRun must equal ' +
-    'the tracker\'s latest estimatedCostMicroPerRun; activation authorizes future billed calls ' +
+    'the tracker\'s latest estimatedCostMicroPerRun, an internal unit of 1,000 per credit; the same ' +
+    'cost in credits is estimatedCostCreditsPerRun. Activation authorizes future billed calls ' +
     'until paused. The response includes the balance, the cost per run, and runsDryAt, the date ' +
     'the balance stops covering active trackers. When tracker emails are enabled, activation ' +
     'sends a setup summary and every completed run sends current results and suggested next ' +

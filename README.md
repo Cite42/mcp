@@ -16,7 +16,7 @@ Ask a buyer question such as "best invoicing software for freelancers" and see w
 
 ### Measure ChatGPT itself, from any country
 
-Add `chatgpt_app` to `models`, or ask your agent for ChatGPT or for all models, and Cite42 asks the question in ChatGPT itself and returns what its web interface answered, with the sources it cited. It answers more slowly than the other surfaces, so it is opt-in and outside the defaults and full sweeps; if it does not answer in time, there is no ChatGPT result and it is not charged. ChatGPT costs $0.05 per prompt, or $0.07 for sentiment. The `chatgpt` surface is the OpenAI API with web search, which is faster and cheaper.
+Add `chatgpt_app` to `models`, or ask your agent for ChatGPT or for all models, and Cite42 asks the question in ChatGPT itself and returns what its web interface answered, with the sources it cited. It answers more slowly than the other surfaces, so it is opt-in and outside the defaults and full sweeps; if it does not answer in time, there is no ChatGPT result and it is not charged. ChatGPT costs 5 credits per prompt, or 7 for sentiment. The `chatgpt` surface is the OpenAI API with web search, which is faster and cheaper.
 
 Pass `country` (for example `"gb"`) to any AI-model tool to measure from that market. OpenAI, Claude and Perplexity search with it as an approximate location, and Google AI Overviews and ChatGPT are read from that country, in its main language or the `language` you pass. Gemini's API has no country setting, so it runs without one. Each surface's `measurement` entry says what it actually used.
 
@@ -30,7 +30,7 @@ Pass `country` (for example `"gb"`) to any AI-model tool to measure from that ma
 
 ### Where a site ranks in Google
 
-[`cite42_keyword_rankings`](https://www.cite42.dev/tools/keyword-rankings) checks Google's top 100 organic results for one to five keywords in one of 40 countries, on desktop or mobile. For each keyword it returns your site's position and ranking page, up to five competitors' positions, the top 10, and whether the AI Overview cites your site. It costs $0.09 per keyword checked, and a keyword that fails is free.
+[`cite42_keyword_rankings`](https://www.cite42.dev/tools/keyword-rankings) checks Google's top 100 organic results for one to five keywords in one of 40 countries, on desktop or mobile. For each keyword it returns your site's position and ranking page, up to five competitors' positions, the top 10, and whether the AI Overview cites your site. It costs 9 credits per keyword checked, and a keyword that fails is free.
 
 ### Google Trends
 
@@ -189,7 +189,7 @@ Yes. AI visibility is how often AI assistants name or cite your brand when peopl
 
 ### Does Cite42 read the real ChatGPT or the OpenAI API?
 
-Both. The default `chatgpt` surface asks the OpenAI API with web search enabled, which is fast and cheap. The opt-in `chatgpt_app` surface asks the question in ChatGPT itself and returns what its web interface answered, so you can compare the two. It costs $0.05 per prompt and is never part of the defaults or a full sweep. ChatGPT answers more slowly; if it does not answer in time, there is no ChatGPT result and it is not charged.
+Both. The default `chatgpt` surface asks the OpenAI API with web search enabled, which is fast and cheap. The opt-in `chatgpt_app` surface asks the question in ChatGPT itself and returns what its web interface answered, so you can compare the two. It costs 5 credits per prompt and is never part of the defaults or a full sweep. ChatGPT answers more slowly; if it does not answer in time, there is no ChatGPT result and it is not charged.
 
 ### Can I measure AI answers from a specific country?
 
@@ -209,7 +209,7 @@ Yes. Ask your agent for a keyword's search volume and it calls `cite42_keywords`
 
 ### Is there an MCP server for Google rank tracking?
 
-Yes. Ask "Where does example.com rank for 'ai seo tools' in the UK?" and your agent calls `cite42_keyword_rankings`, which checks Google's top 100 for up to five keywords in one of 40 countries and returns the position, the ranking page, competitor positions, the top 10 and whether the AI Overview cites the site. It costs $0.09 per keyword. A `keyword_rankings` tracker rechecks up to 100 keywords daily, weekly or monthly.
+Yes. Ask "Where does example.com rank for 'ai seo tools' in the UK?" and your agent calls `cite42_keyword_rankings`, which checks Google's top 100 for up to five keywords in one of 40 countries and returns the position, the ranking page, competitor positions, the top 10 and whether the AI Overview cites the site. It costs 9 credits per keyword. A `keyword_rankings` tracker rechecks up to 100 keywords daily, weekly or monthly.
 
 ### Is there a Google Trends MCP server?
 
@@ -245,9 +245,9 @@ Cite42 exposes 29 MCP tools: 3 free account tools, 12 data/report tools, 6 resea
 
 ### Account & pricing (free)
 
-- `cite42_balance`: check how many Cite42 credits the connected account has left.
-- `cite42_pricing`: get current per-tool prices and estimate a planned set of calls.
-- `cite42_usage`: read recent call status and cost together with the remaining balance.
+- `cite42_balance`: check how many Cite42 credits the connected account has left, how many are plan and top-up credits, which monthly plan it has, and when plan credits reset.
+- `cite42_pricing`: get current per-tool prices in credits, estimate a set of calls, and see how top-ups and monthly plans work.
+- `cite42_usage`: read recent calls with their status and credits used, together with the remaining balance.
 
 ### AI search visibility
 
@@ -262,9 +262,9 @@ Cite42 exposes 29 MCP tools: 3 free account tools, 12 data/report tools, 6 resea
 
 - `cite42_keywords`: get seed search volume, CPC, and competition, with optional related keyword ideas.
 - `cite42_keywords_batch`: check volume, CPC, and competition for two to 50 seed keywords in one request; billed by outcome (call `cite42_pricing` for rates).
-- `cite42_keyword_rankings`: where a site ranks in Google's top 100 for one to five keywords in one country, desktop or mobile: position, ranking URL, competitor positions, the top 10 and whether the AI Overview cites the site. $0.09 per keyword checked; a keyword that fails is free.
+- `cite42_keyword_rankings`: where a site ranks in Google's top 100 for one to five keywords in one country, desktop or mobile: position, ranking URL, competitor positions, the top 10 and whether the AI Overview cites the site. 9 credits per keyword checked; a keyword that fails is free.
 - `cite42_trends`: get Google Trends interest over time, related and rising queries, and a trend label.
-- `cite42_reddit_trends`: find relevant Reddit discussions for a topic: up to 15 threads with summaries, subreddits and links, three of them read in full for the post text, author, age, score, comment count and sampled comments. Read `relevantThreads`, and check `coverage` and `warnings` for anything that could not be read.
+- `cite42_reddit_trends`: find relevant Reddit discussions for a topic: up to 15 threads with summaries, subreddits and links, up to eight of them read in full for the post text, author, date, score, comment count and top comments, plus repeated questions, pain points and products backed by quotes. Read `relevantThreads`, and check `coverage` and `warnings` for anything that could not be read.
 - `cite42_youtube_trends`: find YouTube rising videos, creator angles, title patterns, and opportunities.
 
 ### Research workflows (multi-source, one call)
@@ -280,7 +280,7 @@ Cite42 exposes 29 MCP tools: 3 free account tools, 12 data/report tools, 6 resea
 
 - `cite42_tracker_create`: create a draft daily, weekly or monthly tracker — one measurement applied to a list of prompts, with the AI surfaces (including `chatgpt_app`) set once for all of them. No prompt list yet? Run `cite42_map_ai_prompts` first. Creating a draft is free and does not schedule calls. Set `primitive` to `keyword_rankings` with up to 100 `keywords` for one `domain` to track Google positions instead, and `country` to measure an AI tracker from one market.
 - `cite42_tracker_update`: replace the whole tracker definition — name, cadence, measurement, prompts and configuration. A tracker read returns the same shape, so read it, change what you need, and send it back. Updating is free.
-- `cite42_tracker_activate`: activate or resume recurring runs. You must pass the exact `estimatedCostMicroPerRun` from the latest tracker record as `maxCostMicroPerRun`; activation authorizes billed scheduled runs until the tracker is paused. The response carries the balance, the cost per run and `runsDryAt` — the date the balance stops covering your active trackers — and activation is refused when the balance cannot cover even the next run. When tracker emails are on, activation also sends a setup summary.
+- `cite42_tracker_activate`: activate or resume recurring runs. You must pass the exact `estimatedCostMicroPerRun` from the latest tracker record as `maxCostMicroPerRun` (1,000 is one credit; the same cost in credits is `estimatedCostCreditsPerRun`); activation authorizes billed scheduled runs until the tracker is paused. The response carries the balance, the cost per run and `runsDryAt` — the date the balance stops covering your active trackers — and activation is refused when the balance cannot cover even the next run. When tracker emails are on, activation also sends a setup summary.
 - `cite42_tracker_pause`: stop future scheduled runs while preserving configuration and history. Pausing is free.
 - `cite42_tracker_delete`: permanently delete a draft or paused tracker and its run history. Active trackers must be paused first, and deletion is rejected while a run is queued or running. Financial usage records remain available.
 - `cite42_tracker_run`: queue one manual run of every saved prompt. Each prompt is billed as its own tool call at the normal rate, and completion sends the same current-results email as a scheduled run—even for a baseline or an unchanged result.
@@ -333,13 +333,15 @@ Report bugs in [GitHub issues](https://github.com/Cite42/mcp/issues) or email su
 
 ## Credits in results
 
-Every paid result carries a `cite42Billing` block with `chargedCredits` and `remainingCredits`.
-The older `chargedUsd` and `remainingUsd` strings are still there and mean the same as before: the
-value at the top-up price, where 1 credit is 1 cent.
+Every paid result carries a `cite42Billing` block with `chargedCredits` and `remainingCredits`, and
+trackers report their cost in the fields that end in `Credits` or `CreditsPerRun`. Since 0.14.0 results
+show credits only: the dollar fields (`chargedUsd`, `remainingUsd` and the tracker ones) are gone from
+MCP results, because an agent that saw both quoted dollars, which are wrong for plan credits. The REST
+API still returns them.
 
-`cite42_pricing` returns the price table in credits; an older `currency` argument is ignored.
-REST clients can still use `GET /v1/pricing?currency=USD`. Tracker activation still accepts the exact
-integer `maxCostMicroPerRun` returned by the API (1,000 per credit); show people the credits.
+`cite42_balance` also names the monthly plan, if there is one: its credits per month, how many are
+left, and the day they reset. What top-ups and plans include is on
+[cite42.dev/docs/credits](https://www.cite42.dev/docs/credits).
 
 ## Optional AI visibility recommendations
 
@@ -378,8 +380,8 @@ it never guesses ownership or advises you to improve a competitor's offering. Co
 already identifies its target through `input.brand`.
 
 Sources must be complete and no more than 30 days old, within 20 observations and 64KB. Supported
-successful workflow steps can be reused. The tool does not inspect websites, retrieve host memory,
-perform fresh research, recommend keywords, or activate paid tracking. Suggestions are labelled
+successful workflow steps can be reused. Beyond those pages the tool does not crawl the site,
+retrieve host memory, recommend keywords, or activate paid tracking. Suggestions are labelled
 inferred and do not establish website defects or causes. Tracker follow-up requires a cadence and
 timezone choice plus separate activation approval. Identical completed retries are free for two
 minutes; an in-flight duplicate is refused without another charge and can be retried shortly.

@@ -189,7 +189,7 @@ describe('tools/call — REST forwarding', () => {
     const result = await client.callTool({ name: 'cite42_recommendations', arguments: input }) as ToolResult;
     expect(result.isError ?? false).toBe(false);
     expect(parseToolResult(result)).toMatchObject({ requestId: 'recommendation-result', status: 'complete', metrics,
-      cite42Billing: { chargedUsd: '0.03', remainingUsd: '0.97' } });
+      cite42Billing: { chargedCredits: 3, remainingCredits: 97 } });
     expect(parseToolResult(result)).not.toHaveProperty('billing');
     expect(parseToolResult(result)).not.toHaveProperty('cite42Credits');
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -206,8 +206,9 @@ describe('tools/call — REST forwarding', () => {
     const client = await connectedClient();
     const balance = await client.callTool({ name: 'cite42_balance', arguments: {} }) as ToolResult;
     expect(parseToolResult(balance)).toMatchObject({
-      cite42Billing: { currency: 'USD', remainingUsd: '1.23001', remainingCredits: 123.001 },
+      cite42Billing: { remainingCredits: 123.001 },
     });
+    expect(JSON.stringify(parseToolResult(balance))).not.toMatch(/usd/i);
     const prices = await client.callTool({ name: 'cite42_pricing', arguments: { currency: 'USD' } }) as ToolResult;
     expect(parseToolResult(prices)).toMatchObject({ currency: 'USD' });
     expect(fetchMock.mock.calls[1]?.[0]).toBe('https://www.cite42.dev/api/v1/pricing');
@@ -238,7 +239,7 @@ describe('tools/call — REST forwarding', () => {
     })) as ToolResult;
 
     expect(result.isError ?? false).toBe(false);
-    expect(parseToolResult(result)).toMatchObject({ cite42Billing: { chargedUsd: '0.09' } });
+    expect(parseToolResult(result)).toMatchObject({ cite42Billing: { chargedCredits: 9 } });
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://www.cite42.dev/api/v1/keywords/batch');
@@ -270,7 +271,7 @@ describe('tools/call — REST forwarding', () => {
 
     // The REST billing block must never pass through an MCP surface unbranded.
     expect(body.billing).toBeUndefined();
-    expect(body.cite42Billing).toMatchObject({ chargedUsd: '0.22', remainingUsd: '10.00' });
+    expect(body.cite42Billing).toMatchObject({ chargedCredits: 22, remainingCredits: 1_000 });
     expect(body.cite42Credits).toBeUndefined();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -297,7 +298,7 @@ describe('tools/call — REST forwarding', () => {
     expect(result.isError ?? false).toBe(false);
     expect(parseToolResult(result)).toEqual({
       cite42Billing: {
-        currency: 'USD', remainingUsd: '1.23', remainingCredits: 123,
+        remainingCredits: 123,
         message: 'Cite42 balance: 123 credits left. This balance check was free.',
       },
     });
@@ -305,6 +306,15 @@ describe('tools/call — REST forwarding', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://www.cite42.dev/api/v1/usage');
     expect(init.method).toBe('GET');
+  });
+
+  it('reports what recent calls used in credits', async () => {
+    fetchMock.mockResolvedValue(restResponse({ balance: { microCredits: 123_000 }, plan: null,
+      recent: [{ endpoint: 'POST /v1/rankings', status: 200, costMicro: 13_000, createdAt: '2026-12-28T09:00:00.000Z' }] }));
+    const client = await connectedClient();
+    const usage = parseToolResult((await client.callTool({ name: 'cite42_usage', arguments: {} })) as ToolResult);
+    expect(usage).toMatchObject({ cite42Billing: { monthlyPlan: null }, recentCalls: [{ costCredits: 13 }] });
+    expect(JSON.stringify(usage)).not.toMatch(/usd/i);
   });
 
   it('forwards a tracker draft to the free tracker lifecycle endpoint', async () => {
